@@ -26,7 +26,7 @@ Google検索と区別できない「AI Overviews / AIモード経由」（計測
 |---|---|
 | 入力 | `next_state%3Dreserve_input` |
 | 確認 | `mode%3Dconfirm` |
-| 予約完了 | `next_state%3Dreserve_set`（初診相談は `mm_id%3D20%26` も含む） |
+| 予約完了 | `next_state%3Dreserve_set`（初診相談は `sm_id%3D4%26` も含む。2026-12-12 訂正、下記参照） |
 | キャンセル | `mode%3Dcancel` |
 
 - 予約サイトの完了画面に追加のタグを置く必要はない。GA4の管理画面「イベントを作成」で、`page_view` かつ `page_location` に `reserve_set` を含むものを `reservation_complete` として作れば、追加費用なしで予約確定を計測できる見込み。
@@ -37,7 +37,10 @@ Google検索と区別できない「AI Overviews / AIモード経由」（計測
   4. 11:39 `reserve.php?next_state=reserve_set&mm_id=20&sm_id=4&...&res_unix_date=1795100400`（11月20日）
   5. 11:39 予約サイトのトップ `index.php?no_cache=...` に戻る
   - 同じ時間帯に別の患者（LINEログイン、`cates_id=12` → `mm_id=21` の `reserve_set` → トップ）も同じ順序だった。ログイン済みの人は `reserve_set` が予約確定の画面と判断できる。
-  - `mm_id=20` が初診相談。初診相談の予約だけを数えるなら `reserve_set` かつ `mm_id%3D20`。GA4側に専用イベントは作らず、APIの絞り込みで数える（過去分もさかのぼって数えられるため）。
+  - 初診相談の予約だけを数えるなら `reserve_set` かつ `sm_id%3D4%26`。GA4側に専用イベントは作らず、APIの絞り込みで数える（過去分もさかのぼって数えられるため）。
+  - **2026-12-12 訂正: `mm_id%3D20` で数えてはいけない。** 予約システムのメニュー構成が 2026-11-12 に変わり、初診相談（`sm_id=4`）は `mm_id=20` から新設の `mm_id=25` に移った。同じ頃から `mm_id=20` には再診系のメニュー（`sm_id=16, 33, 36` など。参照元がほぼ Direct のみ）が入っている。`mm_id=20` のまま数えると、11月12日以降は初診相談が抜けて再診が混ざる。
+  - `sm_id` はメニューを移しても変わらないので、期間をまたぐ比較は `sm_id` で行う。`sm_id=4` は検索・広告経由の予約がある唯一のメニューで、3月から継続して記録されている。`mm_id=20` 時代の `sm_id=7, 22` は月数件で参照元が Direct のみのため、初診相談の件数には含めない。
+  - メニュー構成をまた変えた場合は、`reserve_set` のURLを `mm_id`・`sm_id` 別に集計し直して対応を確認する。
   - 未確認: 未ログインの新規患者（`reg_customer_first.php` の会員登録を経由する流れ）も最後に `reserve_set` を通るか。9月の初診相談の予約完了は問診表の件数とほぼ一致した（数値はObsidian）。
 - 予約サイト到達セッションの参照元は `(direct)` が大半。予約サイトだけ直接開く再診患者が多いためと考えられる。
 - 副次的に見つかったもの: `iconnectorth.xsrv.jp` は **アウトカムのテスト環境**（参照元 office.oclient.net、修正のたびに数十PV）。本番のGA4に混ざるが、院長判断で対応は不要（2026-10-26）。月次集計では hostName を `iconnect-ortho.com` と `omorikyousei.reserve.ne.jp` に絞って除外する。`manage-omorikyousei.reserve.ne.jp`（予約管理画面）も同様に集計側で除外する。
